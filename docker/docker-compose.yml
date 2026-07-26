@@ -1,0 +1,36 @@
+version: "3.9"
+
+services:
+  xrpa-bot:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: xrpa-algobot:latest
+    container_name: xrpa-bot
+    restart: unless-stopped
+    mem_limit: 1536m         # 1.5 GB hard limit; leaves OS headroom on 4 GB VPS
+    cpus: "1.5"
+    env_file:
+      - ../.env
+    volumes:
+      - ../logs:/app/logs
+      - ../.keystore:/app/.keystore:ro  # read-only keystore mount
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; exit(0 if os.path.exists('logs/bot.jsonl') else 1)"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # Optional: lightweight log viewer
+  # dozzle:
+  #   image: amir20/dozzle:latest
+  #   ports:
+  #     - "127.0.0.1:8080:8080"
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock:ro
